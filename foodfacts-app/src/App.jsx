@@ -1,66 +1,62 @@
-import { useState } from "react"
+import { useReducer } from 'react'
+import { Routes, Route } from 'react-router-dom'
 
-import SearchBar from "./components/SearchBar"
-import FoodList from "./components/FoodList"
+import NavBar from './components/NavBar'
+import HomePage from './pages/HomePage'
+import DetailPage from './pages/DetailPage'
+import SavedPage from './pages/SavedPage'
+
+function savedReducer(state, action) {
+  switch (action.type) {
+    case 'ADD':
+      const exists = state.find(
+        item => item.code === action.product.code
+      )
+
+      if (exists) return state
+
+      return [...state, action.product]
+
+    case 'REMOVE':
+      return state.filter(
+        item => item.code !== action.code
+      )
+
+    default:
+      return state
+  }
+}
 
 function App() {
-  const [results, setResults] =
-    useState([])
-
-  const [loading, setLoading] =
-    useState(false)
-
-  const handleSearch = async (
-    query
-  ) => {
-    setLoading(true)
-
-    try {
-      const url =
-        `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}&json=1&page_size=10`
-
-      const response =
-        await fetch(url)
-
-      const data =
-        await response.json()
-
-      const filteredProducts =
-        data.products.filter(
-          (p) =>
-            p.product_name &&
-            p.product_name.trim() !== ""
-        )
-
-      setResults(filteredProducts)
-
-    } catch (error) {
-      console.error(error)
-    } finally {
-      setLoading(false)
-    }
-  }
+  const [saved, dispatch] = useReducer(savedReducer, [])
 
   return (
-    <div className="app">
-      <h1>🥗 FoodFacts</h1>
+    <div>
+      <NavBar savedCount={saved.length} />
 
-      <SearchBar
-        onSearch={handleSearch}
-      />
+      <Routes>
+        <Route path="/" element={<HomePage />} />
 
-      {loading && (
-        <p>Loading...</p>
-      )}
+        <Route
+          path="/product/:barcode"
+          element={
+            <DetailPage
+              saved={saved}
+              dispatch={dispatch}
+            />
+          }
+        />
 
-      {!loading &&
-        results.length === 0 && (
-          <p>
-            Search for food above.
-          </p>
-        )}
-
-      <FoodList products={results} />
+        <Route
+          path="/saved"
+          element={
+            <SavedPage
+              saved={saved}
+              dispatch={dispatch}
+            />
+          }
+        />
+      </Routes>
     </div>
   )
 }
